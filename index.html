@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>أمومة آمنة وسعيدة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#7C3AED;--primary-light:#EDE9FE;--bg:#FAF5FF;
+  --text:#1F1235;--muted:#6B7280;--border:#E5E7EB;--danger:#EF4444;
+}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+.screen{display:none;flex-direction:column;height:100dvh;overflow:hidden}
+.screen.active{display:flex}
+
+/* SPLASH */
+#splash{background:linear-gradient(145deg,#7C3AED,#A855F7,#F472B6);align-items:center;justify-content:center;gap:14px}
+.splash-icon{width:110px;height:110px;background:rgba(255,255,255,.2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:54px;animation:hb 1.5s ease-in-out infinite}
+@keyframes hb{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+#splash h1{color:#fff;font-size:26px;font-weight:900}
+#splash p{color:rgba(255,255,255,.8);font-size:14px}
+.dots{display:flex;gap:8px;margin-top:28px}
+.dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35);animation:dp 1.2s ease-in-out infinite}
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+@keyframes dp{0%,100%{background:rgba(255,255,255,.3);transform:scale(1)}50%{background:#fff;transform:scale(1.3)}}
+
+/* AUTH */
+#login,#signup{overflow-y:auto;background:var(--bg)}
+.auth-wave{background:linear-gradient(145deg,#7C3AED,#A855F7);padding:50px 24px 44px;text-align:center;clip-path:ellipse(100% 82% at 50% 0%)}
+.auth-wave .ico{width:78px;height:78px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 12px}
+.auth-wave h2{color:#fff;font-size:21px;font-weight:800}
+.auth-wave p{color:rgba(255,255,255,.78);font-size:13px;margin-top:3px}
+.auth-body{padding:28px 22px 48px;display:flex;flex-direction:column;gap:14px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:13px;font-weight:700;color:var(--text)}
+.field input{background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:13px 15px;font-size:15px;font-family:'Cairo',sans-serif;color:var(--text);outline:none;width:100%;transition:border-color .2s}
+.field input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(124,58,237,.1)}
+.field input::placeholder{color:var(--muted)}
+.btn-main{background:linear-gradient(135deg,#7C3AED,#A855F7);color:#fff;border:none;border-radius:14px;padding:15px;font-size:16px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;width:100%;box-shadow:0 4px 18px rgba(124,58,237,.38);transition:transform .1s}
+.btn-main:active{transform:scale(.97)}
+.btn-main:disabled{opacity:.6}
+.switch-auth{text-align:center;font-size:13px;color:var(--muted)}
+.switch-auth a{color:var(--primary);font-weight:700;text-decoration:none}
+.msg-box{border-radius:12px;padding:13px 15px;font-size:13px;line-height:1.65;text-align:center;display:none}
+.msg-box.error{background:#FEF2F2;border:1.5px solid #FECACA;color:#B91C1C}
+.msg-box.success{background:#D1FAE5;border:1.5px solid #6EE7B7;color:#065F46}
+.ava-pick{width:88px;height:88px;border-radius:50%;border:2.5px dashed var(--primary);background:var(--primary-light);display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto;cursor:pointer;font-size:11px;color:var(--primary);font-weight:700;gap:3px;overflow:hidden}
+.ava-pick img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+
+/* HOME - قائمة المواضيع */
+#home{background:var(--bg)}
+.topbar{background:linear-gradient(135deg,#7C3AED,#9333EA);padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 14px rgba(124,58,237,.3);flex-shrink:0}
+.topbar-title{color:#fff;font-size:17px;font-weight:800;display:flex;align-items:center;gap:7px}
+.topbar-ava{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.25);border:2px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;overflow:hidden;flex-shrink:0}
+.topbar-ava img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+
+.home-body{flex:1;overflow-y:auto;padding:16px}
+.home-title{font-size:16px;font-weight:700;color:var(--muted);margin-bottom:12px;text-align:center}
+
+.topic-card{background:#fff;border-radius:18px;padding:18px 16px;margin-bottom:12px;display:flex;align-items:center;gap:14px;box-shadow:0 2px 12px rgba(0,0,0,.06);cursor:pointer;transition:transform .15s,box-shadow .15s;border:2px solid transparent}
+.topic-card:active{transform:scale(.97);box-shadow:0 1px 6px rgba(0,0,0,.08)}
+.topic-card.selected{border-color:var(--primary)}
+.topic-emoji{font-size:36px;flex-shrink:0}
+.topic-info{flex:1}
+.topic-name{font-size:16px;font-weight:800;color:var(--text)}
+.topic-desc{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5}
+.topic-arrow{color:var(--muted);font-size:20px}
+.unread-badge{background:var(--primary);color:#fff;border-radius:20px;padding:2px 8px;font-size:11px;font-weight:700;display:none}
+
+/* CHAT */
+#chat{background:var(--bg)}
+.chat-topbar{background:linear-gradient(135deg,#7C3AED,#9333EA);padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;box-shadow:0 2px 14px rgba(124,58,237,.3);flex-shrink:0}
+.back-btn{color:#fff;font-size:24px;cursor:pointer;padding:2px;line-height:1}
+.chat-topic-title{flex:1;color:#fff;font-size:16px;font-weight:800;display:flex;align-items:center;gap:6px}
+.online-dot{width:8px;height:8px;border-radius:50%;background:#4ADE80;flex-shrink:0}
+
+.msgs{flex:1;overflow-y:auto;padding:12px 12px 4px;display:flex;flex-direction:column;gap:10px}
+.msgs::-webkit-scrollbar{display:none}
+
+.row{display:flex;align-items:flex-end;gap:7px;animation:mi .22s cubic-bezier(.34,1.56,.64,1)}
+@keyframes mi{from{opacity:0;transform:translateY(10px) scale(.95)}to{opacity:1;transform:none}}
+.row.own{flex-direction:row-reverse}
+.ava-sm{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:var(--primary);background:var(--primary-light);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden}
+.ava-sm img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.row.own .ava-sm{background:linear-gradient(135deg,#7C3AED,#F472B6);color:#fff}
+.bubble-wrap{max-width:74%;display:flex;flex-direction:column;gap:3px}
+.row.own .bubble-wrap{align-items:flex-end}
+.sender-name{font-size:11px;font-weight:700;color:var(--primary);padding-inline-start:3px}
+.bubble{padding:9px 13px;border-radius:17px;font-size:14px;line-height:1.6;word-break:break-word;box-shadow:0 1px 5px rgba(0,0,0,.07)}
+.row:not(.own) .bubble{background:#fff;color:var(--text);border-bottom-right-radius:4px}
+.row.own .bubble{background:linear-gradient(135deg,#7C3AED,#9333EA);color:#fff;border-bottom-left-radius:4px}
+.btime{font-size:10px;color:var(--muted);padding-inline:3px}
+
+.input-area{background:#fff;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--border);flex-shrink:0;box-shadow:0 -3px 16px rgba(0,0,0,.05)}
+.input-row{display:flex;align-items:flex-end;gap:8px}
+.txt-in{flex:1;background:var(--bg);border:1.5px solid var(--border);border-radius:22px;padding:11px 16px;font-size:14px;font-family:'Cairo',sans-serif;resize:none;outline:none;max-height:100px;line-height:1.5;color:var(--text);transition:border-color .2s}
+.txt-in:focus{border-color:var(--primary);background:#fff}
+.send-btn{width:46px;height:46px;border-radius:50%;border:none;flex-shrink:0;background:linear-gradient(135deg,#7C3AED,#A855F7);color:#fff;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(124,58,237,.4);transition:transform .1s}
+.send-btn:active{transform:scale(.88)}
+
+/* PROFILE */
+#profile{overflow-y:auto;background:var(--bg)}
+.prof-header{background:linear-gradient(145deg,#7C3AED,#A855F7);padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;gap:12px;flex-shrink:0}
+.back{color:#fff;font-size:24px;cursor:pointer;padding:2px 6px;line-height:1}
+.prof-header h2{color:#fff;font-size:18px;font-weight:800}
+.prof-body{padding:24px 20px 48px;display:flex;flex-direction:column;gap:20px}
+.prof-ava-sec{text-align:center}
+.prof-ava{width:100px;height:100px;border-radius:50%;background:linear-gradient(135deg,#7C3AED,#F472B6);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:44px;color:#fff;box-shadow:0 8px 24px rgba(124,58,237,.3);overflow:hidden;cursor:pointer}
+.prof-ava img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.prof-ava-hint{font-size:11px;color:var(--muted);margin-top:4px}
+.pname{font-size:21px;font-weight:800}
+.pemail{font-size:13px;color:var(--muted);margin-top:3px}
+.badge{display:inline-flex;align-items:center;gap:5px;margin-top:10px;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:700}
+.badge.ok{background:#D1FAE5;color:#065F46}
+.edit-name-wrap{display:none;flex-direction:column;gap:8px}
+.edit-name-wrap.show{display:flex}
+.edit-name-wrap input{background:#fff;border:1.5px solid var(--primary);border-radius:12px;padding:11px 14px;font-size:15px;font-family:'Cairo',sans-serif;color:var(--text);outline:none;text-align:center}
+.edit-btns{display:flex;gap:8px}
+.edit-btns button{flex:1;padding:10px;border-radius:10px;font-size:14px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;border:none}
+.btn-save{background:var(--primary);color:#fff}
+.btn-cancel{background:var(--border);color:var(--text)}
+.pcard{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+.prow{display:flex;align-items:center;gap:13px;padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer}
+.prow:last-child{border-bottom:none}
+.prow-ico{font-size:20px;width:34px;text-align:center}
+.prow-info{flex:1}
+.prow-label{font-size:11px;color:var(--muted)}
+.prow-val{font-size:14px;font-weight:600}
+.prow-arrow{color:var(--muted);font-size:14px}
+.logout-btn{background:none;border:2px solid var(--danger);border-radius:14px;padding:14px;font-size:15px;font-weight:700;font-family:'Cairo',sans-serif;color:var(--danger);cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+.logout-btn:active{background:#FEF2F2}
+
+/* LOGOUT SHEET */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:flex-end;backdrop-filter:blur(2px)}
+.overlay.show{display:flex}
+.sheet{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:28px 24px 40px;animation:slideUp .3s cubic-bezier(.34,1.2,.64,1)}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet h3{font-size:18px;font-weight:800;text-align:center;margin-bottom:10px}
+.sheet p{font-size:14px;color:var(--muted);text-align:center;line-height:1.6;margin-bottom:24px}
+.sheet-btns{display:flex;flex-direction:column;gap:10px}
+.btn-danger{background:var(--danger);color:#fff;border:none;border-radius:14px;padding:15px;font-size:16px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;width:100%}
+.btn-ghost{background:none;border:2px solid var(--border);color:var(--text);border-radius:14px;padding:14px;font-size:15px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;width:100%}
+
+/* TOAST */
+.toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%) translateY(16px);background:#1F1235;color:#fff;padding:10px 20px;border-radius:10px;font-size:13px;font-weight:600;opacity:0;z-index:200;transition:all .28s cubic-bezier(.34,1.4,.64,1);pointer-events:none;white-space:nowrap;max-width:80vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.empty-state{text-align:center;margin:auto;color:var(--muted);line-height:2;font-size:14px;padding:40px 20px}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div class="screen active" id="splash">
+  <div class="splash-icon">💜</div>
+  <h1>أمومة آمنة وسعيدة</h1>
+  <p>مجتمع الأمهات التونسيات</p>
+  <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+</div>
+
+<!-- LOGIN -->
+<div class="screen" id="login">
+  <div class="auth-wave">
+    <div class="ico">💜</div>
+    <h2>أمومة آمنة وسعيدة</h2>
+    <p>مرحبا بك مجدداً ❤️</p>
+  </div>
+  <div class="auth-body">
+    <div class="field"><label>البريد الإلكتروني</label><input type="email" id="li-email" placeholder="example@email.com" dir="ltr"></div>
+    <div class="field"><label>كلمة المرور</label><input type="password" id="li-pass" placeholder="••••••••" dir="ltr"></div>
+    <div class="msg-box" id="li-msg"></div>
+    <button class="btn-main" id="li-btn" onclick="doLogin()">تسجيل الدخول</button>
+    <p class="switch-auth">ليس لديك حساب؟ <a href="#" onclick="go('signup')">إنشاء حساب</a></p>
+  </div>
+</div>
+
+<!-- SIGNUP -->
+<div class="screen" id="signup">
+  <div class="auth-wave">
+    <div class="ico">🌸</div>
+    <h2>إنشاء حساب جديد</h2>
+    <p>انضمي لمجتمع الأمهات التونسيات</p>
+  </div>
+  <div class="auth-body">
+    <div class="ava-pick" id="ava-pick" onclick="pickAva()">📷<br><span style="font-size:11px;color:var(--muted)">صورة (اختياري)</span></div>
+    <input type="file" id="ava-file" accept="image/*" style="display:none" onchange="previewAva(this)">
+    <div class="field"><label>الاسم الكامل</label><input type="text" id="su-name" placeholder="فاطمة الزهراء"></div>
+    <div class="field"><label>البريد الإلكتروني</label><input type="email" id="su-email" placeholder="example@email.com" dir="ltr"></div>
+    <div class="field"><label>كلمة المرور</label><input type="password" id="su-pass" placeholder="6 أحرف على الأقل" dir="ltr"></div>
+    <div class="field"><label>تأكيد كلمة المرور</label><input type="password" id="su-pass2" placeholder="••••••••" dir="ltr"></div>
+    <div class="msg-box" id="su-msg"></div>
+    <button class="btn-main" id="su-btn" onclick="doSignup()">إنشاء الحساب</button>
+    <p class="switch-auth">لديك حساب؟ <a href="#" onclick="go('login')">تسجيل الدخول</a></p>
+  </div>
+</div>
+
+<!-- HOME - قائمة المواضيع -->
+<div class="screen" id="home">
+  <div class="topbar">
+    <div class="topbar-title"><span>💜</span><span>أمومة آمنة وسعيدة</span></div>
+    <div class="topbar-ava" id="topbar-ava" onclick="go('profile')">👤</div>
+  </div>
+  <div class="home-body">
+    <p class="home-title">اختاري موضوع الدردشة 💬</p>
+    <div id="topics-list"></div>
+  </div>
+</div>
+
+<!-- CHAT - دردشة موضوع واحد -->
+<div class="screen" id="chat">
+  <div class="chat-topbar">
+    <div class="back-btn" onclick="go('home')">←</div>
+    <div class="chat-topic-title" id="chat-topic-title">
+      <span id="chat-topic-emoji"></span>
+      <span id="chat-topic-name"></span>
+    </div>
+    <div class="online-dot"></div>
+  </div>
+  <div class="msgs" id="msgs"></div>
+  <div class="input-area">
+    <div class="input-row">
+      <textarea class="txt-in" id="txt-in" rows="1" placeholder="اكتبي رسالتك هنا..." oninput="autoH(this)" onkeypress="onKey(event)"></textarea>
+      <button class="send-btn" onclick="sendMsg()">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE -->
+<div class="screen" id="profile">
+  <div class="prof-header">
+    <div class="back" onclick="go('home')">←</div>
+    <h2>الملف الشخصي</h2>
+  </div>
+  <div class="prof-body">
+    <div class="prof-ava-sec">
+      <div class="prof-ava" id="prof-ava" onclick="pickProfAva()">👤</div>
+      <input type="file" id="prof-ava-file" accept="image/*" style="display:none" onchange="updateAva(this)">
+      <p class="prof-ava-hint">اضغطي لتغيير الصورة</p>
+      <div class="pname" id="prof-name-lbl">—</div>
+      <div class="pemail" id="prof-email-lbl">—</div>
+      <span class="badge ok">✅ حساب مفعّل</span>
+    </div>
+    <div class="edit-name-wrap" id="edit-name-wrap">
+      <input type="text" id="edit-name-in" placeholder="الاسم الجديد">
+      <div class="edit-btns">
+        <button class="btn-save" onclick="saveName()">حفظ</button>
+        <button class="btn-cancel" onclick="cancelEdit()">إلغاء</button>
+      </div>
+      <div class="msg-box" id="edit-msg"></div>
+    </div>
+    <div class="pcard">
+      <div class="prow" onclick="startEdit()">
+        <div class="prow-ico">✏️</div>
+        <div class="prow-info"><div class="prow-label">الاسم</div><div class="prow-val" id="prof-name-row">—</div></div>
+        <div class="prow-arrow">‹</div>
+      </div>
+      <div class="prow">
+        <div class="prow-ico">📧</div>
+        <div class="prow-info"><div class="prow-label">البريد الإلكتروني</div><div class="prow-val" id="prof-email-row">—</div></div>
+      </div>
+      <div class="prow">
+        <div class="prow-ico">💬</div>
+        <div class="prow-info"><div class="prow-label">رسائلك</div><div class="prow-val" id="prof-msgcount">0 رسالة</div></div>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="openLogoutSheet()">🚪 تسجيل الخروج</button>
+  </div>
+</div>
+
+<!-- LOGOUT SHEET -->
+<div class="overlay" id="logout-overlay" onclick="closeSheet(event)">
+  <div class="sheet">
+    <h3>تسجيل الخروج 🚪</h3>
+    <p>هل أنت متأكدة أنك تريدين الخروج؟</p>
+    <div class="sheet-btns">
+      <button class="btn-danger" onclick="doLogout()">نعم، اخرجي</button>
+      <button class="btn-ghost" onclick="closeLogoutSheet()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// FIREBASE CONFIG — حطي مفاتيحك هنا
+// ═══════════════════════════════════════════════════
+const FIREBASE_CONFIG = {
+  apiKey:            "AIzaSyBf33_Gb3-f7n--ntvU_cUr9VHMnUCGCvI",
+  authDomain:        "amoma-app.firebaseapp.com",
+  projectId:         "amoma-app",
+  storageBucket:     "amoma-app.firebasestorage.app",
+  messagingSenderId: "137422259667",
+  appId:             "1:137422259667:web:decea4e5252221de265b26"
+};
+
+firebase.initializeApp(FIREBASE_CONFIG);
+const auth = firebase.auth();
+const db   = firebase.firestore();
+
+// ═══════════════════════════════════════════════════
+// المواضيع — كل موضوع = غرفة دردشة منفصلة
+// ═══════════════════════════════════════════════════
+const TOPICS = [
+  { id:'الحمل',          emoji:'🤰', name:'#الحمل',          desc:'تجارب ونصائح فترة الحمل' },
+  { id:'الرضاعة',        emoji:'🤱', name:'#الرضاعة',        desc:'الرضاعة الطبيعية والصناعية' },
+  { id:'نوم_الطفل',      emoji:'😴', name:'#نوم_الطفل',      desc:'حلول لمشاكل النوم' },
+  { id:'تغذية',          emoji:'🥗', name:'#تغذية',          desc:'وصفات صحية وتغذية الأطفال' },
+  { id:'روضة',           emoji:'🏫', name:'#روضة',           desc:'الروضة والتعليم المبكر' },
+  { id:'أم_عاملة',       emoji:'💼', name:'#أم_عاملة',       desc:'التوازن بين العمل والأسرة' },
+  { id:'خبرات_الأمهات',  emoji:'💜', name:'#خبرات_الأمهات',  desc:'شاركي تجربتك مع الأمهات' },
+];
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+const S = { user:null, currentTopic:null, unsubMsgs:null, myCount:0 };
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+setTimeout(() => {
+  auth.onAuthStateChanged(u => {
+    if (u) {
+      const saved = JSON.parse(localStorage.getItem('amoma_'+u.uid)||'{}');
+      S.user = { uid:u.uid, name:saved.name||u.displayName||'أم', email:u.email, photo:saved.photo||null };
+      renderTopbarAva();
+      buildTopicsList();
+      go('home');
+    } else {
+      go('login');
+    }
+  });
+}, 2000);
+
+// ═══════════════════════════════════════════════════
+// ROUTING
+// ═══════════════════════════════════════════════════
+function go(id) {
+  if (S.unsubMsgs && id !== 'chat') { S.unsubMsgs(); S.unsubMsgs = null; }
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'profile') refreshProfile();
+}
+
+// ═══════════════════════════════════════════════════
+// HOME — بناء قائمة المواضيع
+// ═══════════════════════════════════════════════════
+function buildTopicsList() {
+  const list = document.getElementById('topics-list');
+  list.innerHTML = TOPICS.map(t => `
+    <div class="topic-card" onclick="openTopic('${t.id}')">
+      <div class="topic-emoji">${t.emoji}</div>
+      <div class="topic-info">
+        <div class="topic-name">${t.name}</div>
+        <div class="topic-desc">${t.desc}</div>
+      </div>
+      <div class="topic-arrow">›</div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// فتح غرفة موضوع
+// ═══════════════════════════════════════════════════
+function openTopic(topicId) {
+  const t = TOPICS.find(x => x.id === topicId);
+  S.currentTopic = topicId;
+
+  // عنوان الشات
+  document.getElementById('chat-topic-emoji').textContent = t.emoji;
+  document.getElementById('chat-topic-name').textContent  = t.name;
+
+  go('chat');
+  document.getElementById('msgs').innerHTML = '';
+  startListening(topicId);
+}
+
+// ═══════════════════════════════════════════════════
+// FIRESTORE — استماع للرسائل حسب الموضوع
+// ═══════════════════════════════════════════════════
+function startListening(topicId) {
+  if (S.unsubMsgs) S.unsubMsgs();
+
+  S.unsubMsgs = db.collection('messages')
+    .where('topic', '==', topicId)
+    .where('isDeleted', '==', false)
+    .orderBy('ts', 'asc')
+    .limitToLast(80)
+    .onSnapshot(snap => {
+      const area = document.getElementById('msgs');
+      area.innerHTML = '';
+      S.myCount = 0;
+      if (snap.empty) {
+        area.innerHTML = `<div class="empty-state">💬<br>لا رسائل في هذا الموضوع بعد<br>كوني أول من تكتب! 🌟</div>`;
+        return;
+      }
+      snap.forEach(doc => {
+        const m = doc.data(); m.id = doc.id;
+        if (m.senderId === S.user?.uid) S.myCount++;
+        appendBubble(m, m.senderId === S.user?.uid);
+      });
+      scrollBottom();
+    }, err => {
+      // إذا Index لسا ما كملش — نعرض الرسائل بدون ترتيب مؤقتاً
+      console.log('Index building...', err.message);
+      db.collection('messages')
+        .where('topic', '==', topicId)
+        .where('isDeleted', '==', false)
+        .get().then(snap => {
+          const area = document.getElementById('msgs');
+          area.innerHTML = '';
+          if (snap.empty) {
+            area.innerHTML = `<div class="empty-state">💬<br>لا رسائل بعد<br>كوني أول من تكتب! 🌟</div>`;
+            return;
+          }
+          const msgs = [];
+          snap.forEach(doc => { const m=doc.data(); m.id=doc.id; msgs.push(m); });
+          msgs.sort((a,b) => (a.ts?.seconds||0) - (b.ts?.seconds||0));
+          msgs.forEach(m => appendBubble(m, m.senderId === S.user?.uid));
+          scrollBottom();
+        });
+    });
+}
+
+// ═══════════════════════════════════════════════════
+// إرسال رسالة
+// ═══════════════════════════════════════════════════
+async function sendMsg() {
+  const txt = document.getElementById('txt-in').value.trim();
+  if (!txt || !S.user || !S.currentTopic) return;
+  document.getElementById('txt-in').value = '';
+  document.getElementById('txt-in').style.height = 'auto';
+
+  try {
+    await db.collection('messages').add({
+      senderId:    S.user.uid,
+      senderName:  S.user.name,
+      senderPhoto: S.user.photo || null,
+      text:        txt,
+      topic:       S.currentTopic,
+      ts:          firebase.firestore.FieldValue.serverTimestamp(),
+      isDeleted:   false
+    });
+  } catch(e) { showToast('خطأ في الإرسال 😔'); }
+}
+
+// ═══════════════════════════════════════════════════
+// رسم فقاعة رسالة
+// ═══════════════════════════════════════════════════
+function appendBubble(m, own) {
+  const area = document.getElementById('msgs');
+  const wrap = document.createElement('div');
+  wrap.className = 'row' + (own?' own':'');
+  const t = m.ts?.toDate ? m.ts.toDate() : new Date();
+  const time = String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+  const initials = (m.senderName||'أ')[0];
+  const avaHTML = m.senderPhoto
+    ? `<div class="ava-sm"><img src="${m.senderPhoto}"></div>`
+    : `<div class="ava-sm">${initials}</div>`;
+
+  if (own) {
+    wrap.innerHTML = `
+      <div class="bubble-wrap">
+        <div class="bubble">${escHtml(m.text)}</div>
+        <div class="btime">${time} ✓✓</div>
+      </div>${avaHTML}`;
+  } else {
+    wrap.innerHTML = `${avaHTML}
+      <div class="bubble-wrap">
+        <div class="sender-name">${escHtml(m.senderName)}</div>
+        <div class="bubble">${escHtml(m.text)}</div>
+        <div class="btime">${time}</div>
+      </div>`;
+  }
+  area.appendChild(wrap);
+}
+
+// ═══════════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════════
+async function doLogin() {
+  const email = document.getElementById('li-email').value.trim();
+  const pass  = document.getElementById('li-pass').value;
+  if (!email||!pass) { showMsg('li-msg','error','أدخلي البريد وكلمة المرور'); return; }
+  setBtnLoad('li-btn', true);
+  clearMsg('li-msg');
+  try {
+    await auth.signInWithEmailAndPassword(email, pass);
+    setBtnLoad('li-btn', false);
+  } catch(e) {
+    showMsg('li-msg','error', authErr(e.code));
+    setBtnLoad('li-btn', false);
+  }
+}
+
+async function doSignup() {
+  const name  = document.getElementById('su-name').value.trim();
+  const email = document.getElementById('su-email').value.trim();
+  const pass  = document.getElementById('su-pass').value;
+  const pass2 = document.getElementById('su-pass2').value;
+  if (!name||!email||!pass) { showMsg('su-msg','error','أكملي جميع الحقول'); return; }
+  if (pass!==pass2) { showMsg('su-msg','error','كلمة المرور غير متطابقة ❌'); return; }
+  if (pass.length<6) { showMsg('su-msg','error','كلمة المرور قصيرة جداً'); return; }
+  setBtnLoad('su-btn', true);
+  clearMsg('su-msg');
+  try {
+    const photo = document.getElementById('ava-pick').querySelector('img')?.src || null;
+    const cred  = await auth.createUserWithEmailAndPassword(email, pass);
+    await cred.user.updateProfile({ displayName: name });
+    S.user = { uid:cred.user.uid, name, email, photo };
+    localStorage.setItem('amoma_'+cred.user.uid, JSON.stringify({ name, photo }));
+    await db.collection('users').doc(cred.user.uid).set({ name, email, isApproved:true, createdAt:firebase.firestore.FieldValue.serverTimestamp() });
+    showMsg('su-msg','success','✅ تم إنشاء الحساب!');
+    setBtnLoad('su-btn', false);
+    renderTopbarAva();
+    buildTopicsList();
+    setTimeout(() => go('home'), 1000);
+  } catch(e) {
+    showMsg('su-msg','error', authErr(e.code));
+    setBtnLoad('su-btn', false);
+  }
+}
+
+function openLogoutSheet()  { document.getElementById('logout-overlay').classList.add('show'); }
+function closeLogoutSheet() { document.getElementById('logout-overlay').classList.remove('show'); }
+function closeSheet(e)      { if(e.target===document.getElementById('logout-overlay')) closeLogoutSheet(); }
+
+async function doLogout() {
+  closeLogoutSheet();
+  if (S.unsubMsgs) { S.unsubMsgs(); S.unsubMsgs=null; }
+  await auth.signOut();
+  S.user=null; S.currentTopic=null;
+  document.getElementById('msgs').innerHTML='';
+  go('login');
+  showToast('تم تسجيل الخروج 👋');
+}
+
+// ═══════════════════════════════════════════════════
+// PROFILE
+// ═══════════════════════════════════════════════════
+function refreshProfile() {
+  if (!S.user) return;
+  document.getElementById('prof-name-lbl').textContent  = S.user.name;
+  document.getElementById('prof-email-lbl').textContent = S.user.email;
+  document.getElementById('prof-name-row').textContent  = S.user.name;
+  document.getElementById('prof-email-row').textContent = S.user.email;
+  document.getElementById('prof-msgcount').textContent  = S.myCount + ' رسالة';
+  const ava = document.getElementById('prof-ava');
+  ava.innerHTML = S.user.photo ? `<img src="${S.user.photo}">` : S.user.name[0]||'👤';
+}
+
+function startEdit() { document.getElementById('edit-name-in').value=S.user.name; document.getElementById('edit-name-wrap').classList.add('show'); document.getElementById('edit-name-in').focus(); }
+function cancelEdit() { document.getElementById('edit-name-wrap').classList.remove('show'); clearMsg('edit-msg'); }
+
+async function saveName() {
+  const newName = document.getElementById('edit-name-in').value.trim();
+  if (!newName) { showMsg('edit-msg','error','أدخلي الاسم'); return; }
+  S.user.name = newName;
+  const saved = JSON.parse(localStorage.getItem('amoma_'+S.user.uid)||'{}');
+  saved.name = newName;
+  localStorage.setItem('amoma_'+S.user.uid, JSON.stringify(saved));
+  try { await auth.currentUser.updateProfile({ displayName:newName }); } catch(e){}
+  cancelEdit(); refreshProfile(); renderTopbarAva();
+  showToast('تم تحديث الاسم ✅');
+}
+
+function pickProfAva() { document.getElementById('prof-ava-file').click(); }
+function updateAva(input) {
+  const file = input.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    S.user.photo = ev.target.result;
+    const saved = JSON.parse(localStorage.getItem('amoma_'+S.user.uid)||'{}');
+    saved.photo = ev.target.result;
+    localStorage.setItem('amoma_'+S.user.uid, JSON.stringify(saved));
+    refreshProfile(); renderTopbarAva();
+    showToast('تم تحديث الصورة ✅');
+  };
+  r.readAsDataURL(file);
+}
+
+function renderTopbarAva() {
+  const el = document.getElementById('topbar-ava');
+  el.innerHTML = S.user?.photo ? `<img src="${S.user.photo}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : (S.user?.name?.[0]||'👤');
+}
+
+// ═══════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════
+function pickAva()  { document.getElementById('ava-file').click(); }
+function previewAva(input) { const r=new FileReader(); r.onload=e=>{ document.getElementById('ava-pick').innerHTML=`<img src="${e.target.result}">`; }; r.readAsDataURL(input.files[0]); }
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>'); }
+function scrollBottom() { const a=document.getElementById('msgs'); setTimeout(()=>a.scrollTop=a.scrollHeight,60); }
+function autoH(el)  { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,100)+'px'; }
+function onKey(e)   { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();} }
+function showToast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2800); }
+function showMsg(id,type,msg) { const el=document.getElementById(id); el.className='msg-box '+type; el.textContent=msg; el.style.display='block'; }
+function clearMsg(id) { const el=document.getElementById(id); el.style.display='none'; el.textContent=''; }
+function setBtnLoad(id,loading) { const b=document.getElementById(id); b.disabled=loading; b.textContent=loading?'...':( id==='li-btn'?'تسجيل الدخول':'إنشاء الحساب'); }
+function authErr(code) {
+  const m={'auth/user-not-found':'البريد غير مسجّل','auth/wrong-password':'كلمة المرور غير صحيحة','auth/email-already-in-use':'البريد مستخدم مسبقاً','auth/weak-password':'كلمة المرور ضعيفة','auth/invalid-email':'بريد إلكتروني غير صالح','auth/too-many-requests':'محاولات كثيرة، حاولي لاحقاً','auth/invalid-credential':'البريد أو كلمة المرور غير صحيحة'};
+  return m[code]||'حدث خطأ، حاولي مجدداً';
+}
+</script>
+</body>
+</html>
